@@ -203,6 +203,8 @@ function booking(name, { site, overrides, expected, typedOnReview }) {
         await t.pause(1000); // long enough for a press on Pay to show up
       }
       t.same('no note is left on the page', (await look(t)).note, null);
+      t.same('Auto Booking is switched off in the saved details, which are otherwise as they were',
+        await t.storedSettings(), { ...s, automationStatus: false });
     },
 
     verify(t, log) {
@@ -280,6 +282,8 @@ const upiJourney = {
   provider: UPI_PROVIDER,
 };
 const twoCaptchas = { loginCaptcha: ['R7KQ2M'], reviewCaptcha: ['H4TXW9'] };
+// A rehearsal, with Pay & Book left on to show that a dry run never gets to it.
+const rehearsal = settings({ quotaType: 'GENERAL', dryRun: true, autoPay: true });
 
 module.exports = [
   {
@@ -520,6 +524,7 @@ module.exports = [
       await t.until('the sign-in', (log) => of(log, 'submit', 'login').length > 0);
       t.same('no note is shown', (await look(t)).note, null);
       await signedIn(t);
+      t.same('Auto Booking is still on in the saved details', (await t.storedSettings()).automationStatus, true);
     },
     verify(t, log) {
       t.same('exactly one sign-in, carrying the user id and the password and no captcha',
@@ -635,6 +640,60 @@ module.exports = [
         ]]);
       t.same('the person typed the login captcha, removed that row and did nothing else',
         byThePerson(log), ['input login.captcha', 'click passenger[1].remove']);
+    },
+  },
+
+  // Pay & Book from the wallet, with a site that takes five seconds over each
+  // answer. Auto Booking stays on until the run is down to its last press, so
+  // the switch still stops it while the eWallet page is awaited after Pay.
+  {
+    name: 'Auto Booking switched off by hand while the eWallet page is awaited: CONFIRM is not pressed',
+    site: { answerTime: 5000 },
+    settings: settings({ quotaType: 'GENERAL', autoPay: true, paymentType: 'Wallets', paymentMethod: 'E-Wallet', paymentProvider: 'IRCTC eWallet' }),
+    async drive(t) {
+      await signedIn(t);
+      await t.until('Pay & Book to be pressed', (log) => clicked(log, 'pay.button').length > 0, 90000);
+      t.same('Auto Booking is still on in the saved details while the eWallet page is awaited',
+        (await t.storedSettings()).automationStatus, true);
+      await t.switchOff();
+      await t.until('the eWallet page', (log) => views(log).includes('ewallet'), 30000);
+      await t.pause(3000); // long enough for a press on CONFIRM to show up
+    },
+    verify(t, log) {
+      t.same('Pay & Book pressed once by the extension, CONFIRM not at all',
+        [pressed(log, 'pay.button'), pressed(log, 'ewallet.confirm')], [['script'], []]);
+      t.same('the run ends on the eWallet page', views(log).slice(-1), ['ewallet']);
+      t.same('all of it done by the extension', byThePerson(log), []);
+    },
+  },
+
+  // A rehearsal. The passenger page is filled in as for a booking and the run
+  // ends there: Continue is not pressed, a pop-up says so, and Auto Booking is
+  // switched off so that the next visit does not start a run.
+  {
+    name: 'dry run: the passenger page is filled in, Continue is not pressed, and Auto Booking is switched off',
+    site: {},
+    settings: rehearsal,
+    dialogs: [{
+      type: 'alert',
+      message: 'Dry run finished. The passenger page is filled in and Continue was not pressed, so nothing is booked.'
+        + '\nAuto Booking has been switched off.',
+    }],
+    async drive(t) {
+      await signedIn(t);
+      await t.until('the pop-up that ends the dry run', () => t.dialogs.length > 0, 60000);
+      await t.pause(3000); // long enough for a press on Continue to show up
+      t.same('both selected passengers are in rows of their own',
+        await t.page.evaluate(() => Array.from(document.querySelectorAll('app-passenger')).map((row) => (
+          ['name', 'age', 'gender'].map((field) => row.querySelector(`[data-rec="${field}"]`).value).join(' / ')))),
+        ['Asha Example / 34 / F', 'Ravi Example / 61 / M']);
+      t.same('Auto Booking is switched off in the saved details, which are otherwise as they were',
+        await t.storedSettings(), { ...rehearsal, automationStatus: false });
+    },
+    verify(t, log) {
+      t.same('the run ends on the passenger page', views(log).slice(-1), ['passengers']);
+      t.same('Continue is not pressed and nothing is sent', [pressed(log, 'passenger.continue'), submitted(log, 'passengers')], [[], []]);
+      t.same('all of it done by the extension', byThePerson(log), []);
     },
   },
 

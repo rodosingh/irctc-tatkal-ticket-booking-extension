@@ -19,7 +19,7 @@ An unofficial browser extension that fills in the IRCTC booking pages with detai
 - Read the seat status before going on to payment. The extension waits for you there only when IRCTC shows a captcha.
 - Enter any OTP and approve the payment, except a wallet payment you told the extension to make (**Wallets** with **Pay & Book** ticked).
 - Answer a pop-up when the extension cannot find something.
-- Switch Auto Booking off afterwards.
+- Switch Auto Booking off if a run stops before it has finished. A run that finishes on the payment page, and a dry run that ends, switch it off themselves.
 
 ## Limits and fair use
 
@@ -75,7 +75,9 @@ A new install often shows a yellow line `Draft wake-up time has passed: ...` at 
    - Unticked: the run ends on IRCTC's payment page with your option selected, and paying is left to you.
    - Ticked: the extension presses IRCTC's Pay & Book button. With **Wallets** it then also presses CONFIRM on the eWallet page, so the wallet payment is confirmed without waiting for you, waiting list or not (see step 7). Leave the box unticked unless you accept that.
 
-   <img src="docs/images/payment-details.png" alt="The Payment Details card: Payment Type BHIM/UPI, Payment Method and Payment Provider greyed out, and the Pay & Book (Show QR Code Page) box unticked" width="400">
+   For a rehearsal, tick **Dry Run (Stop Before Continue)**, above the **Pay & Book** box. The run then fills in the passenger page and stops there with a pop-up, before Continue: nothing is booked, and **Pay & Book** is not used. The **Start Auto Booking?** dialog and the banner say when a dry run is armed. A dry run switches Auto Booking off when it ends, so for the real booking untick the box and switch Auto Booking on again. A dry run that never reaches the passenger page, for example because the quota has not opened yet, does not switch itself off.
+
+   <img src="docs/images/payment-details.png" alt="The Payment Details card: Payment Type BHIM/UPI, Payment Method and Payment Provider greyed out, and the Dry Run (Stop Before Continue) and Pay & Book (Show QR Code Page) boxes, both unticked" width="400">
 
 4. **Schedule & Timing.** Times are Indian Standard Time.
    - **Schedule Date** is the day of the run. When you pick the journey date under a Tatkal quota (**TATKAL** or **PREMIUM TATKAL**), the page sets it to the day before.
@@ -118,7 +120,7 @@ These steps are what the extension is written to do. They have been checked on a
 
 Before the wake-up time, check that:
 
-- Chrome is running and the computer will stay awake. **Auto Booking** stays **ON** when Chrome is closed and reopened, so there is nothing to switch on again.
+- Chrome is running and the computer will stay awake. **Auto Booking** stays **ON** when Chrome is closed and reopened. It goes **OFF** by itself only when a run or a dry run has finished, so after a rehearsal switch it on again.
 - The options page is open in a tab. Its **Auto Booking** switch is the only way to stop a run.
 - The top bar shows **Auto Booking** **ON** and a `Login starts in ...` countdown.
 - Your phone is at hand for an OTP or a UPI payment.
@@ -138,7 +140,7 @@ Then:
 
    To go on, type the captcha and press Enter. To stop, switch **Auto Booking** off. With no captcha there is no note, and the extension goes on to payment after about three seconds.
 6. **Payment.** It selects your payment option. With **Pay & Book** unticked it stops there, and you press IRCTC's Pay & Book button. Ticked, it presses that button: with **BHIM/UPI**, paying is then yours to do; with **Wallets**, it also presses CONFIRM on the eWallet page without waiting for you. If the review page showed no captcha, the run can get this far without waiting for you at all after sign-in. Any OTP and checking the ticket are yours to do.
-7. **Afterwards.** Switch **Auto Booking** off. It never switches itself off.
+7. **Afterwards.** **Auto Booking** switches itself off when the run finishes on the payment page: once your payment option is picked or, with **Pay & Book** ticked, just before the last button is pressed. Opening IRCTC again then does not start another run. Until that moment the switch still stops the run. If a run stopped earlier, for example because no seat came up, it is still **ON**: switch it off yourself.
 
 ## Stopping or changing your mind
 
@@ -182,6 +184,7 @@ A pop-up holds that page until you click OK.
 
 | Message | What it means | What to do |
 | --- | --- | --- |
+| `Dry run finished. The passenger page is filled in and Continue was not pressed, so nothing is booked.` then `Auto Booking has been switched off.` | **Dry Run (Stop Before Continue)** is ticked and the run has got as far as a dry run goes. | Click OK and check what was filled in. Close the tab, or press Continue yourself if you do want to book: the extension does nothing more in this tab. |
 | `Auto Booking was switched on again. Reload this IRCTC tab to run it here.` | This IRCTC tab was open while **Auto Booking** was off, or its run was stopped. It does not start by itself. | Click OK. Reload the tab only if you want a run to start in it now; otherwise close it. |
 | `Confirm Births Seat are not available.` | **Book only if confirmed berths are allotted** is ticked and no confirmed seat shows for your date. It comes back after every availability check. | Click OK to keep waiting. To end it, press Book Now yourself or switch **Auto Booking** off. |
 | `Train 12345 was not found in the search results. Check the train number, date and stations. The automation carries on if you book a train yourself.` | Your train is not in the list. | Pick a train and class and press Book Now yourself, or correct the details, save and reload the tab. |

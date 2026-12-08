@@ -18,6 +18,7 @@ const defaultSettings = {
     paymentMethod: 'BHIM/ UPI/ USSD',
     paymentProvider: 'PAYTM',
     autoPay: false,
+    dryRun: false,
     mobileNumber: '',
     autoUpgradation: true,
     confirmberths: false,

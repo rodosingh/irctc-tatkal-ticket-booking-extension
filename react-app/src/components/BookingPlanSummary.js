@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {
+  Alert,
   Box,
   Divider,
   Table,
@@ -53,6 +54,12 @@ function BookingPlanSummary({ formData }) {
       <Typography variant="body2" sx={{ mb: 1.5, color: 'text.secondary' }}>
         Review the details that will be saved and used for automation.
       </Typography>
+
+      {formData.dryRun && (
+        <Alert severity="warning" sx={{ mb: 1.5 }}>
+          <strong>Dry run.</strong> The passenger page will be filled in and the run stops before Continue. Nothing will be booked.
+        </Alert>
+      )}
 
       <SummaryRow label="Train" value={formData.trainNumber} />
       <SummaryRow label="Route" value={`${formData.from || '-'} -> ${formData.to || '-'}`} />

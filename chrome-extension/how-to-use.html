@@ -179,6 +179,15 @@
                             <strong>Wallets</strong> it then also presses CONFIRM on the eWallet page, so the
                             wallet payment is confirmed without waiting for you, waiting list or not (see
                             step 7). Leave the box unticked unless you accept that.</li>
+                        <li>For a rehearsal, tick <strong>Dry Run (Stop Before Continue)</strong>, above the
+                            <strong>Pay &amp; Book</strong> box. The run then fills in the passenger page and
+                            stops there with a pop-up, before Continue: nothing is booked, and
+                            <strong>Pay &amp; Book</strong> is not used. The
+                            <strong>Start Auto Booking?</strong> dialog and the banner say when a dry run is
+                            armed. A dry run switches Auto Booking off when it ends, so for the real booking
+                            untick the box and switch Auto Booking on again. A dry run that never reaches the
+                            passenger page, for example because the quota has not opened yet, does not switch
+                            itself off.</li>
                     </ul>
                 </li>
                 <li><strong>Schedule &amp; Timing.</strong> Times are Indian Standard Time.
@@ -270,7 +279,8 @@
             <p>Before the wake-up time, check that:</p>
             <ul>
                 <li>Chrome is running and the computer will stay awake. <strong>Auto Booking</strong> stays
-                    <strong>ON</strong> when Chrome is closed and reopened, so there is nothing to switch on
+                    <strong>ON</strong> when Chrome is closed and reopened. It goes <strong>OFF</strong> by
+                    itself only when a run or a dry run has finished, so after a rehearsal switch it on
                     again.</li>
                 <li>The options page is open in a tab. Its <strong>Auto Booking</strong> switch is the only way
                     to stop a run. To open the page again, click the extension's icon in the toolbar (it is
@@ -320,8 +330,12 @@
                     page without waiting for you. If the review page showed no captcha, the run can get this
                     far without waiting for you at all after sign-in. Any OTP and checking the ticket are
                     yours to do.</li>
-                <li><strong>Afterwards.</strong> Switch <strong>Auto Booking</strong> off. It never switches
-                    itself off.</li>
+                <li><strong>Afterwards.</strong> <strong>Auto Booking</strong> switches itself off when the
+                    run finishes on the payment page: once your payment option is picked or, with
+                    <strong>Pay &amp; Book</strong> ticked, just before the last button is pressed. Opening
+                    IRCTC again then does not start another run. Until that moment the switch still stops
+                    the run. If a run stopped earlier, for example because no seat came up, it is still
+                    <strong>ON</strong>: switch it off yourself.</li>
             </ol>
         </section>
 
@@ -381,6 +395,10 @@
             <h5>Pop-ups on the IRCTC page</h5>
             <p>A pop-up holds that page until you click OK.</p>
             <ul>
+                <li><code>Dry run finished. ... Auto Booking has been switched off.</code>
+                    <strong>Dry Run (Stop Before Continue)</strong> is ticked and the passenger page is filled
+                    in. Nothing is booked. Close the tab, or press Continue yourself if you do want to book:
+                    the extension does nothing more in this tab.</li>
                 <li><code>Auto Booking was switched on again. Reload this IRCTC tab to run it here.</code> This
                     IRCTC tab was open while <strong>Auto Booking</strong> was off, or its run was stopped.
                     Click OK. Reload the tab only if you want a run to start in it now; otherwise close
