@@ -643,6 +643,30 @@ module.exports = [
     },
   },
 
+  // Pay & Book from the wallet, with a site that takes five seconds over each
+  // answer. Auto Booking stays on until the run is down to its last press, so
+  // the switch still stops it while the eWallet page is awaited after Pay.
+  {
+    name: 'Auto Booking switched off by hand while the eWallet page is awaited: CONFIRM is not pressed',
+    site: { answerTime: 5000 },
+    settings: settings({ quotaType: 'GENERAL', autoPay: true, paymentType: 'Wallets', paymentMethod: 'E-Wallet', paymentProvider: 'IRCTC eWallet' }),
+    async drive(t) {
+      await signedIn(t);
+      await t.until('Pay & Book to be pressed', (log) => clicked(log, 'pay.button').length > 0, 90000);
+      t.same('Auto Booking is still on in the saved details while the eWallet page is awaited',
+        (await t.storedSettings()).automationStatus, true);
+      await t.switchOff();
+      await t.until('the eWallet page', (log) => views(log).includes('ewallet'), 30000);
+      await t.pause(3000); // long enough for a press on CONFIRM to show up
+    },
+    verify(t, log) {
+      t.same('Pay & Book pressed once by the extension, CONFIRM not at all',
+        [pressed(log, 'pay.button'), pressed(log, 'ewallet.confirm')], [['script'], []]);
+      t.same('the run ends on the eWallet page', views(log).slice(-1), ['ewallet']);
+      t.same('all of it done by the extension', byThePerson(log), []);
+    },
+  },
+
   // A rehearsal. The passenger page is filled in as for a booking and the run
   // ends there: Continue is not pressed, a pop-up says so, and Auto Booking is
   // switched off so that the next visit does not start a run.

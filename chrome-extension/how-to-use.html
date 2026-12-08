@@ -184,7 +184,10 @@
                             stops there with a pop-up, before Continue: nothing is booked, and
                             <strong>Pay &amp; Book</strong> is not used. The
                             <strong>Start Auto Booking?</strong> dialog and the banner say when a dry run is
-                            armed. Untick it before a real booking.</li>
+                            armed. A dry run switches Auto Booking off when it ends, so for the real booking
+                            untick the box and switch Auto Booking on again. A dry run that never reaches the
+                            passenger page, for example because the quota has not opened yet, does not switch
+                            itself off.</li>
                     </ul>
                 </li>
                 <li><strong>Schedule &amp; Timing.</strong> Times are Indian Standard Time.
@@ -276,7 +279,8 @@
             <p>Before the wake-up time, check that:</p>
             <ul>
                 <li>Chrome is running and the computer will stay awake. <strong>Auto Booking</strong> stays
-                    <strong>ON</strong> when Chrome is closed and reopened, so there is nothing to switch on
+                    <strong>ON</strong> when Chrome is closed and reopened. It goes <strong>OFF</strong> by
+                    itself only when a run or a dry run has finished, so after a rehearsal switch it on
                     again.</li>
                 <li>The options page is open in a tab. Its <strong>Auto Booking</strong> switch is the only way
                     to stop a run. To open the page again, click the extension's icon in the toolbar (it is
@@ -326,9 +330,11 @@
                     page without waiting for you. If the review page showed no captcha, the run can get this
                     far without waiting for you at all after sign-in. Any OTP and checking the ticket are
                     yours to do.</li>
-                <li><strong>Afterwards.</strong> <strong>Auto Booking</strong> switches itself off once the
-                    run reaches the payment page, so opening IRCTC again does not start another run. If a
-                    run stopped earlier, for example because no seat came up, it is still
+                <li><strong>Afterwards.</strong> <strong>Auto Booking</strong> switches itself off when the
+                    run finishes on the payment page: once your payment option is picked or, with
+                    <strong>Pay &amp; Book</strong> ticked, just before the last button is pressed. Opening
+                    IRCTC again then does not start another run. Until that moment the switch still stops
+                    the run. If a run stopped earlier, for example because no seat came up, it is still
                     <strong>ON</strong>: switch it off yourself.</li>
             </ol>
         </section>

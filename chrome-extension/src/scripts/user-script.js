@@ -323,8 +323,12 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === 'local' && changes[STORAGE_KEY]) {
     const settings = changes[STORAGE_KEY].newValue;
     if (ownSwitchOff && settings && !settings.automationStatus) {
+      // This tab's run has finished rather than been stopped, so it is not
+      // told to reload when Auto Booking is switched on again.
       ownSwitchOff = false;
-      switchedOff = true;
+      username = '';
+      password = '';
+      mobileNumber = '';
     } else if (!settings || !settings.automationStatus) {
       stopped = true;
       switchedOff = true;
@@ -340,20 +344,26 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
 });
 
-// A run has done its job once it reaches the payment page, or once a dry run
-// has filled in the passenger page. Auto Booking is then switched off in the
-// saved details, so that opening IRCTC again does not start another run,
-// which with Pay & Book on could pay a second time. This tab carries on.
+// A run has done its job when it is down to its last press on the payment
+// page, or when a dry run has filled in the passenger page. Auto Booking is
+// then switched off in the saved details, so that opening IRCTC again does
+// not start another run, which with Pay & Book on could pay a second time.
+// This tab carries on with that last press. Returns whether Auto Booking is
+// off afterwards. The details are read and written back whole, a few
+// milliseconds apart: a change saved from the options page in between is lost,
+// and a switch-off made there in between is taken for this one.
 async function switchAutoBookingOff() {
   try {
     const stored = (await chrome.storage.local.get(STORAGE_KEY))[STORAGE_KEY];
-    if (!stored || !stored.automationStatus) return;
+    if (!stored || !stored.automationStatus) return true;
     ownSwitchOff = true;
     await chrome.storage.local.set({ [STORAGE_KEY]: { ...stored, automationStatus: false } });
     Logger.info('Auto Booking switched off: this run has reached its end.');
+    return true;
   } catch (error) {
     ownSwitchOff = false;
     Logger.error('Auto Booking could not be switched off:', error);
+    return false;
   }
 }
 
@@ -2089,8 +2099,9 @@ async function executeFunctions() {
     // Passenger Input and Payment Type < Page 2 >
     if ((await addPassengerInputAndContinue()) === 'dry run') {
       // A dry run ends here: nothing after the passenger page is touched.
-      await switchAutoBookingOff();
-      alert('Dry run finished. The passenger page is filled in and Continue was not pressed, so nothing is booked.\nAuto Booking has been switched off.');
+      const switchedOffNow = await switchAutoBookingOff();
+      alert('Dry run finished. The passenger page is filled in and Continue was not pressed, so nothing is booked.\n'
+        + (switchedOffNow ? 'Auto Booking has been switched off.' : 'Auto Booking could not be switched off: switch it off yourself.'));
       return;
     }
 
@@ -2101,9 +2112,13 @@ async function executeFunctions() {
     await handleCaptchaAndContinue();
 
     // Wait for the app-payment-options element to appear on the page after the transition
-    await waitForElementToAppear(PAYMENT_COMPONENT);
-    // The run has reached the payment page: a later visit must not start another
-    await switchAutoBookingOff();
+    const onPaymentPage = await waitForElementToAppear(PAYMENT_COMPONENT);
+    // Auto Booking is switched off when this run is down to its last press, so
+    // that a later visit does not start another run. Not sooner: until then
+    // the switch on the options page must still be able to stop this one.
+    const finishRun = async () => {
+      if (onPaymentPage) await switchAutoBookingOff();
+    };
 
     // Payment Selection <Page 4>
     const methodSelected = await selectPaymentMethod();
@@ -2111,26 +2126,33 @@ async function executeFunctions() {
     // user, so no provider is looked for under whatever else is open.
     const providerSelected = (methodSelected || !autoPay) && await selectPaymentProvider();
 
-    if (autoPay) {
-      // Never press Pay & Book on an option other than the saved one: tell
-      // the user what was missing and leave the payment page to them.
-      if (!providerSelected) {
-        const notFound = methodSelected
-          ? 'payment provider "' + paymentProvider + '"'
-          : 'payment method "' + paymentMethod + '"';
-        alert(
-          'Pay & Book was not clicked: ' + notFound + ' not found on the payment page.' +
-          '\nPlease choose the payment option and pay yourself.'
-        );
-        return;
-      }
-      const payClicked = await clickPayButton();
+    if (!autoPay) {
+      await finishRun();
+      return;
+    }
+    // Never press Pay & Book on an option other than the saved one: tell
+    // the user what was missing and leave the payment page to them.
+    if (!providerSelected) {
+      await finishRun();
+      const notFound = methodSelected
+        ? 'payment provider "' + paymentProvider + '"'
+        : 'payment method "' + paymentMethod + '"';
+      alert(
+        'Pay & Book was not clicked: ' + notFound + ' not found on the payment page.' +
+        '\nPlease choose the payment option and pay yourself.'
+      );
+      return;
+    }
+    // Pay & Book is the last press, unless the eWallet page follows it
+    const walletPayment = paymentMethod === EWALLET_IRCTC_DEFAULT;
+    if (!walletPayment) await finishRun();
+    const payClicked = await clickPayButton();
 
-      // Payment Confirmation for Ewallet <Page 5>
-      if (payClicked && paymentMethod === EWALLET_IRCTC_DEFAULT) {
-        await waitForElementToAppear(EWALLET_COMPONENT);
-        await clickEwalletConfirmButton();
-      }
+    // Payment Confirmation for Ewallet <Page 5>
+    if (walletPayment) {
+      if (payClicked) await waitForElementToAppear(EWALLET_COMPONENT);
+      await finishRun();
+      if (payClicked) await clickEwalletConfirmButton();
     }
   } catch (error) {
     if (error === STOPPED) {
