@@ -133,6 +133,24 @@ function PaymentDetails() {
 
       <Tooltip title={<>
         <Typography variant="body1" style={{ fontFamily: 'Arial, sans-serif', fontSize: '14px'}}>
+          A rehearsal: the run fills in the passenger page and stops there, before Continue. Nothing is booked and Pay &amp; Book is not used.
+        </Typography>
+      </> } arrow>
+        <FormControlLabel
+          control={
+            <Checkbox
+              checked={Boolean(formData.dryRun)}
+              onChange={handleChange}
+              name="dryRun"
+              color="primary"
+            />
+          }
+          label={<strong style={{ color: '#1E2A38' }}>Dry Run (Stop Before Continue)</strong>}
+        />
+      </Tooltip>
+
+      <Tooltip title={<>
+        <Typography variant="body1" style={{ fontFamily: 'Arial, sans-serif', fontSize: '14px'}}>
           {formData.paymentType === 'Wallets' ? 'Enabling this will directly deduct the payment from your wallet.' : 'Enabling this will show the QR code page for payment.'}
         </Typography>
       </> } arrow>
@@ -143,6 +161,7 @@ function PaymentDetails() {
               onChange={handleChange}
               name="autoPay"
               color="primary"
+              disabled={Boolean(formData.dryRun)}
             />
           }
           label={<strong style={{ color: '#1E2A38' }}>Pay & Book {formData.paymentType === 'Wallets' ? '(Direct Deduction)' : '(Show QR Code Page)'}</strong>}

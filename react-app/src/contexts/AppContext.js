@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { isEqual } from '../utils';
 import defaultSettings from '../defaultSettings';
 import { 
+  STORAGE_KEY,
   getFormDataFromStorage, 
   saveFormDataToStorage, 
   removeFormDataFromStorage
@@ -42,6 +43,24 @@ export const AppProvider = ({ children }) => {
       }
     };
     loadData();
+  }, []);
+
+  // Auto Booking can be switched off from outside this page: a booking run
+  // does it once it reaches the payment page or ends a dry run. Follow that
+  // here, or the switch would go on showing ON and the next save would switch
+  // Auto Booking back on.
+  useEffect(() => {
+    const followAutomationStatus = (changes, areaName) => {
+      const stored = areaName === 'local' && changes[STORAGE_KEY] && changes[STORAGE_KEY].newValue;
+      if (!stored) return;
+      const automationStatus = Boolean(stored.automationStatus);
+      const follow = (prevState) =>
+        (Boolean(prevState.automationStatus) === automationStatus ? prevState : { ...prevState, automationStatus });
+      setSavedData(follow);
+      setFormData(follow);
+    };
+    chrome.storage.onChanged.addListener(followAutomationStatus);
+    return () => chrome.storage.onChanged.removeListener(followAutomationStatus);
   }, []);
 
   // Track unsaved changes after form load

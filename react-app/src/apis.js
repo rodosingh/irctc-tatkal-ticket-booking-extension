@@ -1,5 +1,5 @@
 // apis.js
-const STORAGE_KEY = 'tatkalTicketBookingFormData';
+export const STORAGE_KEY = 'tatkalTicketBookingFormData';
 
 import defaultSettings from './defaultSettings';
 // Async function to get data from Chrome storage

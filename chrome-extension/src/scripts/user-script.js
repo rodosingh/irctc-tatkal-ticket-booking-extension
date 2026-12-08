@@ -23,6 +23,7 @@ let paymentType = 'BHIM/UPI'; // Rs 20 chargs for bhim/upi, Rs 30 for cards / ne
 let paymentMethod = 'BHIM/ UPI/ USSD';   // or IRCTC eWallet
 let paymentProvider = 'PAYTM'; // paytm, amazon 
 let autoPay = false;  // auto click on pay button
+let dryRun = false;  // fill in the passenger page and stop before Continue
 let autoProcessPopup = false;
 let mobileNumber = '';
 let autoUpgradation = false;
@@ -79,6 +80,7 @@ const defaultSettings = {
   paymentMethod: 'BHIM/ UPI/ USSD',
   paymentProvider: 'PAYTM',
   autoPay: false,
+  dryRun: false,
   autoProcessPopup: false,
   mobileNumber:'',
   autoUpgradation:true,
@@ -313,11 +315,17 @@ let switchedOff = false;
 const STOPPED = new Error('Auto Booking was switched off. Reload the page to run it again.');
 // Set while a captcha is waited for in the page: takes that step off the page.
 let stopCaptchaEntry = null;
+// True while this tab's own switching off (see switchAutoBookingOff) is on its
+// way back through the listener below, which must not stop this tab for it.
+let ownSwitchOff = false;
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === 'local' && changes[STORAGE_KEY]) {
     const settings = changes[STORAGE_KEY].newValue;
-    if (!settings || !settings.automationStatus) {
+    if (ownSwitchOff && settings && !settings.automationStatus) {
+      ownSwitchOff = false;
+      switchedOff = true;
+    } else if (!settings || !settings.automationStatus) {
       stopped = true;
       switchedOff = true;
       username = '';
@@ -331,6 +339,23 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     }
   }
 });
+
+// A run has done its job once it reaches the payment page, or once a dry run
+// has filled in the passenger page. Auto Booking is then switched off in the
+// saved details, so that opening IRCTC again does not start another run,
+// which with Pay & Book on could pay a second time. This tab carries on.
+async function switchAutoBookingOff() {
+  try {
+    const stored = (await chrome.storage.local.get(STORAGE_KEY))[STORAGE_KEY];
+    if (!stored || !stored.automationStatus) return;
+    ownSwitchOff = true;
+    await chrome.storage.local.set({ [STORAGE_KEY]: { ...stored, automationStatus: false } });
+    Logger.info('Auto Booking switched off: this run has reached its end.');
+  } catch (error) {
+    ownSwitchOff = false;
+    Logger.error('Auto Booking could not be switched off:', error);
+  }
+}
 
 // For clicks started without await: the run reports the stop itself.
 function ignoreStop(error) {
@@ -1669,6 +1694,10 @@ async function addPassengerInputAndContinue() {
   await selectPreferences();
   // Call the function to select the radio button
   await selectPaymentType();
+  if (dryRun) {
+    Logger.info('Dry run: the passenger page is filled in. Continue is not pressed.');
+    return 'dry run';
+  }
   // MANDATORY HUMAN PAUSE
   await delay(100);
 
@@ -1968,6 +1997,7 @@ async function getSettings() {
       dateString = (items.dateString || '').split('-').reverse().join('/');
       refreshTime = items.refreshTime;
       autoPay = items.autoPay;
+      dryRun = Boolean(items.dryRun);
       paymentType = items.paymentType;
       // Versions before 6.1.4 saved the wallet method under its old name
       paymentMethod = items.paymentMethod === 'IRCTC eWallet' ? EWALLET_IRCTC_DEFAULT : items.paymentMethod;
@@ -2057,7 +2087,12 @@ async function executeFunctions() {
     await waitForElementToAppear(PASSENGER_APP_COMPONENT);
 
     // Passenger Input and Payment Type < Page 2 >
-    await addPassengerInputAndContinue();
+    if ((await addPassengerInputAndContinue()) === 'dry run') {
+      // A dry run ends here: nothing after the passenger page is touched.
+      await switchAutoBookingOff();
+      alert('Dry run finished. The passenger page is filled in and Continue was not pressed, so nothing is booked.\nAuto Booking has been switched off.');
+      return;
+    }
 
     // Wait for the ticket review and Captcha page load
     await waitForElementToAppear(REVIEW_COMPONENT);
@@ -2067,6 +2102,8 @@ async function executeFunctions() {
 
     // Wait for the app-payment-options element to appear on the page after the transition
     await waitForElementToAppear(PAYMENT_COMPONENT);
+    // The run has reached the payment page: a later visit must not start another
+    await switchAutoBookingOff();
 
     // Payment Selection <Page 4>
     const methodSelected = await selectPaymentMethod();

@@ -46,11 +46,13 @@ function ScheduleBanner() {
       ? `Automatic login starts at: ${formatDateTimeInIST(loginDateTime)}`
       : `Wake-up time passed: ${formatDateTimeInIST(loginDateTime)}. You can still continue manually using the button above.`;
   })();
+  // What is armed is the saved run, so a dry run is said here as well
+  const dryRunNote = formData.automationStatus && savedData.dryRun ? ' Dry run: nothing will be booked.' : '';
 
   return (
     <Alert severity={severity} sx={bannerSx}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        {message}
+        {message}{dryRunNote}
       </Typography>
     </Alert>
   );

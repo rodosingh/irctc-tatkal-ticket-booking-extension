@@ -245,6 +245,14 @@ async function runScenario(scenario, server) {
           readLog,
           pause: (ms) => page.waitForTimeout(ms),
           setClock: (time) => page.evaluate((value) => window.__standin.setClock(value), time),
+          // The saved details as the extension has them stored now.
+          storedSettings: async () => {
+            const options = await context.newPage();
+            await options.goto(optionsUrl);
+            const stored = await options.evaluate((key) => chrome.storage.local.get(key).then((all) => all[key]), STORAGE_KEY);
+            await options.close();
+            return stored;
+          },
           // What the options page does when Auto Booking is switched off
           // there: it stores the saved details again with the switch off.
           switchOff: async () => {

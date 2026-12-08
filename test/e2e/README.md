@@ -123,7 +123,8 @@ Add an object to the array in `scenarios.js`:
 ```
 
 `t` has `until(what, (log) => done, timeoutMs)`, `pause(ms)`, `readLog()`,
-`setClock('HH:MM:SS')`, `switchOff()` (stores the settings again with Auto
+`setClock('HH:MM:SS')`, `storedSettings()` (the saved details as they are
+now), `switchOff()` (stores the settings again with Auto
 Booking off, as the options page does), `page` (Playwright's, for acting as
 the person), `dialogs` (any prompt or alert that came up),
 `check(name, ok, detail)` and `same(name, actual, expected)`. Run

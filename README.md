@@ -19,7 +19,7 @@ An unofficial browser extension that fills in the IRCTC booking pages with detai
 - Read the seat status before going on to payment. The extension waits for you there only when IRCTC shows a captcha.
 - Enter any OTP and approve the payment, except a wallet payment you told the extension to make (**Wallets** with **Pay & Book** ticked).
 - Answer a pop-up when the extension cannot find something.
-- Switch Auto Booking off afterwards.
+- Switch Auto Booking off if a run stops before the payment page. Once a run reaches the payment page, or a dry run ends, it switches itself off.
 
 ## Limits and fair use
 
@@ -74,6 +74,8 @@ A new install often shows a yellow line `Draft wake-up time has passed: ...` at 
 3. **Payment Details.** Choose **Payment Type**; if a **Payment Type Changed** notice appears, click **OK**. The two greyed-out boxes show the one choice each type has: IRCTC's `BHIM/ UPI/ USSD` option with `PAYTM` for **BHIM/UPI**, your IRCTC eWallet for **Wallets**. The tick box reads **Pay & Book (Show QR Code Page)** for BHIM/UPI and **Pay & Book (Direct Deduction)** for Wallets.
    - Unticked: the run ends on IRCTC's payment page with your option selected, and paying is left to you.
    - Ticked: the extension presses IRCTC's Pay & Book button. With **Wallets** it then also presses CONFIRM on the eWallet page, so the wallet payment is confirmed without waiting for you, waiting list or not (see step 7). Leave the box unticked unless you accept that.
+
+   For a rehearsal, tick **Dry Run (Stop Before Continue)**, above the **Pay & Book** box. The run then fills in the passenger page and stops there with a pop-up, before Continue: nothing is booked, and **Pay & Book** is not used. The **Start Auto Booking?** dialog and the banner say when a dry run is armed. Untick it before a real booking.
 
    <img src="docs/images/payment-details.png" alt="The Payment Details card: Payment Type BHIM/UPI, Payment Method and Payment Provider greyed out, and the Pay & Book (Show QR Code Page) box unticked" width="400">
 
@@ -138,7 +140,7 @@ Then:
 
    To go on, type the captcha and press Enter. To stop, switch **Auto Booking** off. With no captcha there is no note, and the extension goes on to payment after about three seconds.
 6. **Payment.** It selects your payment option. With **Pay & Book** unticked it stops there, and you press IRCTC's Pay & Book button. Ticked, it presses that button: with **BHIM/UPI**, paying is then yours to do; with **Wallets**, it also presses CONFIRM on the eWallet page without waiting for you. If the review page showed no captcha, the run can get this far without waiting for you at all after sign-in. Any OTP and checking the ticket are yours to do.
-7. **Afterwards.** Switch **Auto Booking** off. It never switches itself off.
+7. **Afterwards.** **Auto Booking** switches itself off once the run reaches the payment page, so opening IRCTC again does not start another run. If a run stopped earlier, for example because no seat came up, it is still **ON**: switch it off yourself.
 
 ## Stopping or changing your mind
 
@@ -182,6 +184,7 @@ A pop-up holds that page until you click OK.
 
 | Message | What it means | What to do |
 | --- | --- | --- |
+| `Dry run finished. The passenger page is filled in and Continue was not pressed, so nothing is booked.` then `Auto Booking has been switched off.` | **Dry Run (Stop Before Continue)** is ticked and the run has got as far as a dry run goes. | Click OK and check what was filled in. Close the tab, or press Continue yourself if you do want to book: the extension does nothing more in this tab. |
 | `Auto Booking was switched on again. Reload this IRCTC tab to run it here.` | This IRCTC tab was open while **Auto Booking** was off, or its run was stopped. It does not start by itself. | Click OK. Reload the tab only if you want a run to start in it now; otherwise close it. |
 | `Confirm Births Seat are not available.` | **Book only if confirmed berths are allotted** is ticked and no confirmed seat shows for your date. It comes back after every availability check. | Click OK to keep waiting. To end it, press Book Now yourself or switch **Auto Booking** off. |
 | `Train 12345 was not found in the search results. Check the train number, date and stations. The automation carries on if you book a train yourself.` | Your train is not in the list. | Pick a train and class and press Book Now yourself, or correct the details, save and reload the tab. |
